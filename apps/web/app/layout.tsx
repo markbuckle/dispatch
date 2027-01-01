@@ -31,7 +31,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       data-theme="dark"
       className={`${inter.variable} ${geist.variable} ${instrumentSerif.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        {children}
+        <script defer src="https://sitelines.markbuckle92.workers.dev/s/dispatch.js" />
+      </body>
     </html>
   );
 }

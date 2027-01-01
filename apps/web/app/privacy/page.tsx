@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalShell title="Privacy Policy" updated="27 September 2026">
+    <LegalShell title="Privacy Policy" updated="31 December 2026">
       <LegalSection heading="What this is">
         <p className={legalText}>
           Dispatch is a portfolio project that demonstrates an email API. It is not a commercial
@@ -41,17 +41,27 @@ export default function PrivacyPage() {
             A record of every request your API keys make: the method, path, status code, duration,
             and time.
           </li>
+          <li>
+            Visits to this site: the pages opened and for how long, what was clicked, the site or
+            link you came from, your approximate city, the network you are on (usually your internet
+            provider), and your device, browser and language. A random-looking id that changes every
+            month links visits to each other. Your IP address, anything you type, and your account
+            are not part of it. Inside the dashboard only the fact that it was opened is recorded.
+          </li>
         </ul>
       </LegalSection>
 
       <LegalSection heading="Who else processes it">
         <ul className={legalList}>
-          <li>Supabase: accounts, sign in, and the Postgres database all of the above lives in.</li>
+          <li>
+            Supabase: accounts, sign in, and the Postgres database everything but visits lives in.
+          </li>
           <li>
             AWS SES and SNS: sending the mail, holding your verified domains, and reporting
             deliveries and bounces.
           </li>
           <li>Vercel: hosting.</li>
+          <li>Cloudflare: runs the visit counter and its database.</li>
           <li>Upstash: Redis, holding rate limit counters and nothing else.</li>
           <li>Inngest: runs the send and webhook jobs, so a queued email passes through it.</li>
           <li>
@@ -67,15 +77,15 @@ export default function PrivacyPage() {
 
       <LegalSection heading="Cookies">
         <p className={legalText}>
-          Supabase&apos;s session cookies, which keep you signed in. Nothing else. There is no
-          analytics script on any page.
+          Supabase&apos;s session cookies, which keep you signed in. Nothing else. Visits are
+          counted by a self-hosted script that sets no cookies.
         </p>
       </LegalSection>
 
       <LegalSection heading="How long it is kept">
         <p className={legalText}>
           Until you delete your account. There is no retention window on sent email or request logs
-          yet.
+          yet. Visits to this site are deleted after 395 days.
         </p>
       </LegalSection>
 
