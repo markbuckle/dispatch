@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../src/test';
 
-// A band this wide all round the video must be page and nothing else
+// A band this wide all round the hero must be page and nothing else
 const RING = 24;
-// FRAME_SAFE_USE in the hero stage keeps the plane out of the frame's outer 2.5% on each side, so that band inside the video is page too
-const SAFE_EDGE = 0.025;
+// The turning cube swings through the middle of each edge but never reaches the corners, so a visible box shows up there first
+const CORNER = 0.12;
 
 type Region = { x: number; y: number; width: number; height: number };
 type Mismatch = { count: number; worst: number };
@@ -52,9 +52,10 @@ async function mismatchesAgainstPage(
   );
 }
 
-test('the hero video blends into the page with no visible box', async ({ page }) => {
+test('the hero cube blends into the page with no visible box', async ({ page }) => {
+  // the scene comes from Spline's servers and CI draws it without a GPU, so it can outlast the default 30s
+  test.setTimeout(60_000);
   await page.goto('/');
-  const video = page.locator('video[aria-hidden="true"]');
 
   // Next's dev badge and Vercel's preview toolbar are not part of the page a visitor sees, and the toolbar's shadow reaches the ring
   await page.addStyleTag({
@@ -62,32 +63,41 @@ test('the hero video blends into the page with no visible box', async ({ page })
   });
   // at the top, where the hero is the whole first screen and the ring fits it exactly; scrolled, the sticky header lands in the ring
   await page.evaluate(() => window.scrollTo(0, 0));
-  // checked while it plays, because that is what a visitor sees and the poster alone could hide a decoding problem
-  await page.waitForFunction(
-    () => {
-      const element = document.querySelector('video');
-      return element !== null && element.readyState >= 2 && element.currentTime > 0.5;
-    },
-    undefined,
-    { timeout: 30_000 },
-  );
+  // Spline keeps its canvas hidden until the scene has loaded
+  await expect(page.locator('main canvas')).toBeVisible({ timeout: 40_000 });
 
-  const box = await video.boundingBox();
-  if (!box) throw new Error('the hero video has no layout box');
+  const box = await page.locator('main [aria-hidden="true"]:has(canvas)').boundingBox();
+  if (!box) throw new Error('the hero has no layout box');
   const clip = {
     x: Math.round(box.x) - RING,
     y: Math.round(box.y) - RING,
     width: Math.round(box.width) + 2 * RING,
     height: Math.round(box.height) + 2 * RING,
   };
-  // the ring and the video's own safe edge together, as one band per side
-  const band = RING + Math.floor(box.width * SAFE_EDGE);
-  const regions: Region[] = [
-    { x: 0, y: 0, width: clip.width, height: band },
-    { x: 0, y: clip.height - band, width: clip.width, height: band },
-    { x: 0, y: band, width: band, height: clip.height - 2 * band },
-    { x: clip.width - band, y: band, width: band, height: clip.height - 2 * band },
-  ];
 
+  const corner = Math.floor(box.width * CORNER);
+  const right = clip.width - RING - corner;
+  const bottom = clip.height - RING - corner;
+  const middle: Region = {
+    x: RING + corner,
+    y: RING + corner,
+    width: right - RING - corner,
+    height: bottom - RING - corner,
+  };
+  // an empty scene would blend in perfectly, so the cube has to be there before the edges mean anything
+  await expect
+    .poll(async () => (await mismatchesAgainstPage(page, clip, [middle])).count)
+    .toBeGreaterThan(0);
+
+  const regions: Region[] = [
+    { x: 0, y: 0, width: clip.width, height: RING },
+    { x: 0, y: clip.height - RING, width: clip.width, height: RING },
+    { x: 0, y: RING, width: RING, height: clip.height - 2 * RING },
+    { x: clip.width - RING, y: RING, width: RING, height: clip.height - 2 * RING },
+    { x: RING, y: RING, width: corner, height: corner },
+    { x: right, y: RING, width: corner, height: corner },
+    { x: RING, y: bottom, width: corner, height: corner },
+    { x: right, y: bottom, width: corner, height: corner },
+  ];
   expect(await mismatchesAgainstPage(page, clip, regions)).toEqual({ count: 0, worst: 0 });
 });
